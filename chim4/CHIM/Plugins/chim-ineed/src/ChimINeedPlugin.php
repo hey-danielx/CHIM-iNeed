@@ -68,13 +68,20 @@ final class ChimINeedPlugin implements PluginInterface {
     }
 
     /**
-     * Sets one need of an NPC at game time $gamets, unless a newer change of that need is stored.
+     * Sets one need of an NPC at game time $gamets, unless a newer change of that need is stored. With $onlyIfChanged
+     * (a bored repeat), nothing is written when the stored need already matches.
+     *
+     * The write replaces the plugin's whole NPC entry, and CHIM has no per-row check for it, so two saves of the
+     * same NPC that overlap keep only the last one. Skipping the unneeded bored-repeat writes makes that rare.
      */
-    private function saveNeed(PluginContext $context, int $characterId, string $need, bool $active, bool $noSupplies, int $gamets): void {
+    private function saveNeed(PluginContext $context, int $characterId, string $need, bool $active, bool $noSupplies, int $gamets, bool $onlyIfChanged = false): void {
         $data = $context->npcData($characterId);
         $state = is_array($data['state'] ?? null) ? $data['state'] : [];
         $changedAt = is_array($data['changed_at'] ?? null) ? $data['changed_at'] : [];
         if ((int) ($changedAt[$need] ?? 0) > $gamets) {
+            return;
+        }
+        if ($onlyIfChanged && ($state[$need] ?? null) === $active && ($state[$need . '_no_supplies'] ?? null) === $noSupplies) {
             return;
         }
         $state[$need] = $active;
@@ -82,7 +89,7 @@ final class ChimINeedPlugin implements PluginInterface {
         $changedAt[$need] = $gamets;
 
         if (!$context->setNpcData($characterId, ['state' => $state, 'changed_at' => $changedAt])) {
-            $context->log(Logger::WARN, "Need state of NPC {$characterId} was not saved (stale read or another save).");
+            $context->log(Logger::WARN, "Need state of NPC {$characterId} was not saved (a save or load came in between, or the NPC is gone).");
         }
     }
 
@@ -158,7 +165,7 @@ final class ChimINeedPlugin implements PluginInterface {
         $noSupplies = ($turn->details['no_supplies'] ?? false) === true;
         $bored = ($turn->details['bored'] ?? false) === true;
         if ($bored) {
-            $this->saveNeed($context, $turn->speakerCharacterId, $need, true, $noSupplies, $turn->gamets);
+            $this->saveNeed($context, $turn->speakerCharacterId, $need, true, $noSupplies, $turn->gamets, true);
         }
         $prefix = $bored ? 'You have a quiet moment. ' : '';
         // The same prompts the CHIM (Legacy) bridge sent with requestMessageForActor.

@@ -48,10 +48,15 @@ Follower Needs must be enabled in the iNeed MCM (`Default` or `Simulated`).
 - Followers are matched by the actor the game sends. When the game cannot find the follower nearby, the server uses the NPC of that name, but only when no other NPC has it.
 - The patched iNeed scripts pass only the follower's name when a need ends. When that follower is not near the player, the nearby-NPC fact for that need is cleared from every actor. Followers who still have the need set it again on their next update, about 15 game minutes later.
 - The instructions say "eat or drink when those actions are available" instead of naming `Eat_Food` / `Drink_Water`, because the model sees CHIM's own action names.
+- "If this NPC's profile or plugin state says they are hungry or thirsty" is now "If this NPC is hungry or thirsty", because the need is in the plugin's own prompt section, not the profile.
+- "If they are no longer hungry or thirsty, drop that topic." is gone, because the instructions are only added while the need lasts.
+- Two saves of the same follower's needs that overlap keep only the last one, because CHIM has no per-NPC check for plugin data. A bored repeat writes only when the stored need differs, so this is rare.
 
 ## Build
 
 Compile both scripts against CHIM's `CHIM_API.psc`, iNeed's sources and `SkyrimPatch/Scripts/Source`. Do not ship `CHIM_API.pex`; CHIM ships it.
+
+No release ships the compiled CHIM build yet. Until one does, install from the `chim4/` folder of this repository, as in the root README.
 
 ## Requirements
 

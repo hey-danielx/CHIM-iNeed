@@ -78,6 +78,6 @@ The existing table remains the live prompt/state cache. Ordinary NPC snapshots i
 `chim4/` holds an optional version for CHIM (CHIM 4.0.0 Beta). Nothing above changes for CHIM (Legacy).
 
 - **CHIM (Legacy):** install as before.
-- **CHIM:** install `iNeed-CHIM-Patch.zip` for the patched iNeed scripts. Compile `chim4/Scripts/Source/*.psc` into `chim4/Scripts/`, then install the contents of `chim4/` as one MO2/Vortex mod loaded **below** the patch, so its `_SNChimBridge` replaces the CHIM (Legacy) bridge. CHIM uploads and enables `CHIM/Plugins/chim-ineed/` when the game connects. Settings are in CHIM menu > Plugins or on Server Plugins.
+- **CHIM:** no release ships the CHIM build yet, so install from this repository's `chim4/` folder. Install `iNeed-CHIM-Patch.zip` for the patched iNeed scripts. Compile `chim4/Scripts/Source/*.psc` into `chim4/Scripts/`, then install the contents of `chim4/` as one MO2/Vortex mod loaded **below** the patch, so its `_SNChimBridge` replaces the CHIM (Legacy) bridge. CHIM uploads and enables `CHIM/Plugins/chim-ineed/` when the game connects. Settings are in CHIM menu > Plugins or on Server Plugins.
 
 Details and the feature map: [chim4/CHIM/Plugins/chim-ineed/README.md](chim4/CHIM/Plugins/chim-ineed/README.md).
