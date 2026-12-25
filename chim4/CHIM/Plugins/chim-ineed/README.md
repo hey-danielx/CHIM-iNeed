@@ -23,7 +23,7 @@ Follower Needs must be enabled in the iNeed MCM (`Default` or `Simulated`).
 | **Sticky marker** | NPC has no food or water | A `need_changed` event (`Lydia is hungry and has no food.`), stored on the NPC and shown in their prompt until they eat or drink |
 | **First comment** | Marker is first set | NPC speaks one short in-character line |
 | **Player talk** | You start a conversation while they are still needy | Mention chance setting (default 40%) |
-| **Bored repeat** | Still needy after about 1 game hour | One short idle line about that need. CHIM's own idle lines also get the need |
+| **Bored repeat** | Still needy after about 1 game hour | One short idle line about that need. The server marks the need again, so a need it missed still reaches the prompt. CHIM's own idle lines also get the need |
 | **Clear** | They eat or drink | `Lydia is no longer hungry.` |
 | **Nearby NPCs** | While the need lasts | A short actor fact, such as `Is hungry and has no food.` |
 
@@ -45,7 +45,7 @@ Follower Needs must be enabled in the iNeed MCM (`Default` or `Simulated`).
 
 - The hunger and thirst instructions are added only while the NPC is hungry or thirsty, not to every prompt.
 - A bored repeat is marked when it is asked for. When the game skips that turn (the player talks, or another line plays), the next try comes about one game hour later. CHIM (Legacy) checked first whether the follower was talking.
-- Followers are matched by the actor the game sends. When the game cannot find the follower nearby, the server uses the one NPC of that name.
+- Followers are matched by the actor the game sends. When the game cannot find the follower nearby, the server uses the NPC of that name, but only when no other NPC has it.
 - The patched iNeed scripts pass only the follower's name when a need ends. When that follower is not near the player, the nearby-NPC fact for that need is cleared from every actor. Followers who still have the need set it again on their next update, about 15 game minutes later.
 - The instructions say "eat or drink when those actions are available" instead of naming `Eat_Food` / `Drink_Water`, because the model sees CHIM's own action names.
 

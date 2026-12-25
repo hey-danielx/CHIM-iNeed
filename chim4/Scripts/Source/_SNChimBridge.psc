@@ -159,9 +159,8 @@ Function TriggerNeedBoredComment(_SNQuestScript akQuest, Actor akFollower, Strin
 
 	; The game skips the turn while the player talks or another line plays.
 	akQuest.ChimMarkBoredRepeat(asName, asNeed)
-	; Marks the need again, as the CHIM (Legacy) bridge did, so a need the server missed (the plugin was off or the
-	; NPC was not registered yet when it started) still reaches the follower's prompt.
-	SendEvent("need_changed", akFollower, asName, asName + " is " + Need + ".", ",\"need\":\"" + asNeed + "\",\"no_supplies\":" + JsonBool(abNoSupplies) + ",\"cleared\":false")
+	; The server marks the need again when it answers this turn, as the CHIM (Legacy) bridge did, without another
+	; event line in nearby NPCs' prompts.
 	RequestNeedComment(akFollower, asNeed, abNoSupplies, True)
 EndFunction
 

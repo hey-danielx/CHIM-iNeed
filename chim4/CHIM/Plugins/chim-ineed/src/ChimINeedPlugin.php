@@ -41,7 +41,7 @@ final class ChimINeedPlugin implements PluginInterface {
 
         $registrar->on(Hooks::GAME_EVENT_RECORDED, fn (GameEventRecordedEvent $event) => $this->recordNeed($context, $event));
         $registrar->promptSection('chim_ineed', fn (ContextSectionsPayload $turn): array => $this->sectionLines($context, $turn));
-        $registrar->filter(Hooks::PLUGIN_TURN_REQUESTED, fn (TurnRequestedPayload $turn) => $this->answerTurn($turn));
+        $registrar->filter(Hooks::PLUGIN_TURN_REQUESTED, fn (TurnRequestedPayload $turn) => $this->answerTurn($context, $turn));
     }
 
     /**
@@ -52,27 +52,34 @@ final class ChimINeedPlugin implements PluginInterface {
         if ($event->eventType !== self::NEED_EVENT) {
             return;
         }
-        $need = (string) ($event->payload['need'] ?? '');
+        // Papyrus may change the case of a string, so the need is compared in lowercase, as CHIM (Legacy) did.
+        $need = strtolower(trim((string) ($event->payload['need'] ?? '')));
         if (!in_array($need, self::NEEDS, true)) {
             return;
         }
         $characterId = $this->followerId($context, $event);
         if ($characterId === null) {
-            $context->log(Logger::INFO, 'No registered NPC for a need change of ' . (string) ($event->payload['actor_name'] ?? ''));
+            $context->log(Logger::INFO, 'No registered NPC, or several of that name, for a need change of ' . (string) ($event->payload['actor_name'] ?? ''));
 
-            return;
-        }
-
-        $data = $context->npcData($characterId);
-        $state = is_array($data['state'] ?? null) ? $data['state'] : [];
-        $changedAt = is_array($data['changed_at'] ?? null) ? $data['changed_at'] : [];
-        if ((int) ($changedAt[$need] ?? 0) > $event->gamets) {
             return;
         }
         $cleared = ($event->payload['cleared'] ?? false) === true;
-        $state[$need] = !$cleared;
-        $state[$need . '_no_supplies'] = !$cleared && ($event->payload['no_supplies'] ?? false) === true;
-        $changedAt[$need] = $event->gamets;
+        $this->saveNeed($context, $characterId, $need, !$cleared, !$cleared && ($event->payload['no_supplies'] ?? false) === true, $event->gamets);
+    }
+
+    /**
+     * Sets one need of an NPC at game time $gamets, unless a newer change of that need is stored.
+     */
+    private function saveNeed(PluginContext $context, int $characterId, string $need, bool $active, bool $noSupplies, int $gamets): void {
+        $data = $context->npcData($characterId);
+        $state = is_array($data['state'] ?? null) ? $data['state'] : [];
+        $changedAt = is_array($data['changed_at'] ?? null) ? $data['changed_at'] : [];
+        if ((int) ($changedAt[$need] ?? 0) > $gamets) {
+            return;
+        }
+        $state[$need] = $active;
+        $state[$need . '_no_supplies'] = $noSupplies;
+        $changedAt[$need] = $gamets;
 
         if (!$context->setNpcData($characterId, ['state' => $state, 'changed_at' => $changedAt])) {
             $context->log(Logger::WARN, "Need state of NPC {$characterId} was not saved (stale read or another save).");
@@ -81,6 +88,7 @@ final class ChimINeedPlugin implements PluginInterface {
 
     /**
      * Returns the character id of the event's follower: the actor the game sent, or the one NPC of that name.
+     * null when no NPC or several NPCs have that name, as in CHIM (Legacy).
      */
     private function followerId(PluginContext $context, GameEventRecordedEvent $event): ?int {
         foreach ($event->charactersPresent as $character) {
@@ -89,9 +97,16 @@ final class ChimINeedPlugin implements PluginInterface {
             }
         }
         $name = trim((string) ($event->payload['actor_name'] ?? ''));
-        $npc = $name === '' ? null : $context->core()->npcs()->byName($name);
+        // npcs()->list() refuses a name longer than 200 characters.
+        if ($name === '' || mb_strlen($name) > 200) {
+            return null;
+        }
+        $sameName = array_values(array_filter(
+            $context->core()->npcs()->list($name, 500),
+            static fn (array $npc): bool => mb_strtolower($npc['name']) === mb_strtolower($name),
+        ));
 
-        return $npc === null ? null : (int) $npc['characterId'];
+        return count($sameName) === 1 ? $sameName[0]['characterId'] : null;
     }
 
     /**
@@ -129,17 +144,23 @@ final class ChimINeedPlugin implements PluginInterface {
 
     /**
      * Answers the comment the game asks for (CHIM_API.RequestTurn) when a need starts or an idle moment comes.
+     * A bored repeat also marks the need again, as the CHIM (Legacy) bridge did, so a need the server missed (the
+     * plugin was off or the NPC was not registered yet when it started) still reaches the follower's prompt.
      */
-    private function answerTurn(TurnRequestedPayload $turn): TurnRequestedPayload {
+    private function answerTurn(PluginContext $context, TurnRequestedPayload $turn): TurnRequestedPayload {
         if ($turn->name() !== 'need_changed') {
             return $turn->skip('unknown_event');
         }
-        $need = (string) ($turn->details['need'] ?? '');
+        $need = strtolower(trim((string) ($turn->details['need'] ?? '')));
         if (!in_array($need, self::NEEDS, true)) {
             return $turn->skip('unknown_need');
         }
         $noSupplies = ($turn->details['no_supplies'] ?? false) === true;
-        $prefix = ($turn->details['bored'] ?? false) === true ? 'You have a quiet moment. ' : '';
+        $bored = ($turn->details['bored'] ?? false) === true;
+        if ($bored) {
+            $this->saveNeed($context, $turn->speakerCharacterId, $need, true, $noSupplies, $turn->gamets);
+        }
+        $prefix = $bored ? 'You have a quiet moment. ' : '';
         // The same prompts the CHIM (Legacy) bridge sent with requestMessageForActor.
         $prompt = match (true) {
             $need === 'thirsty' && $noSupplies => 'You are thirsty and have nothing to drink. Make one short in-character comment about needing water.',

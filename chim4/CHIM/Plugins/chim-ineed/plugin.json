@@ -61,7 +61,7 @@
       "description": "A follower became hungry or thirsty, or ate or drank and no longer is.",
       "fields": {
         "actor_name": {"type": "string", "required": true, "description": "The follower's name."},
-        "need": {"type": "enum", "options": ["hungry", "thirsty"], "required": true, "description": "Which need changed."},
+        "need": {"type": "string", "required": true, "description": "Which need changed: hungry or thirsty, in any case."},
         "no_supplies": {"type": "boolean", "description": "The follower has no food or nothing to drink."},
         "cleared": {"type": "boolean", "description": "The follower ate or drank, so the need is gone."}
       },
@@ -72,7 +72,7 @@
       "description": "The game result of a follower's Eat Food or Drink Water action.",
       "fields": {
         "actor_name": {"type": "string", "required": true, "description": "The follower's name."},
-        "need": {"type": "enum", "options": ["hungry", "thirsty"], "required": true, "description": "hungry for Eat Food, thirsty for Drink Water."}
+        "need": {"type": "string", "required": true, "description": "hungry for Eat Food, thirsty for Drink Water, in any case."}
       },
       "visible_to_npcs": true,
       "lifetime_hours": 6
