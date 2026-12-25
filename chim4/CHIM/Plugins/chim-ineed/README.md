@@ -46,6 +46,8 @@ Follower Needs must be enabled in the iNeed MCM (`Default` or `Simulated`).
 - The hunger and thirst instructions are added only while the NPC is hungry or thirsty, not to every prompt.
 - A bored repeat is marked when it is asked for. When the game skips that turn (the player talks, or another line plays), the next try comes about one game hour later. CHIM (Legacy) checked first whether the follower was talking.
 - Followers are matched by the actor the game sends. When the game cannot find the follower nearby, the server uses the one NPC of that name.
+- The patched iNeed scripts pass only the follower's name when a need ends. When that follower is not near the player, the nearby-NPC fact for that need is cleared from every actor. Followers who still have the need set it again on their next update, about 15 game minutes later.
+- The instructions say "eat or drink when those actions are available" instead of naming `Eat_Food` / `Drink_Water`, because the model sees CHIM's own action names.
 
 ## Build
 

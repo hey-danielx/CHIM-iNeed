@@ -16,13 +16,41 @@ String Function JsonBool(Bool abValue) Global
 	Return "false"
 EndFunction
 
+; Returns asText as the inside of a JSON string: backslashes and double quotes get a backslash. Actor names and
+; result lines come from the game and other mods, so they may hold either. Text without them is returned as is.
+String Function JsonEscape(String asText) Global
+	If StringUtil.Find(asText, "\"") < 0 && StringUtil.Find(asText, "\\") < 0
+		Return asText
+	EndIf
+	String Escaped = ""
+	Int Start = 0
+	Int TextLength = StringUtil.GetLength(asText)
+	While Start < TextLength
+		Int Next = StringUtil.Find(asText, "\"", Start)
+		Int Slash = StringUtil.Find(asText, "\\", Start)
+		If Next < 0 || (Slash >= 0 && Slash < Next)
+			Next = Slash
+		EndIf
+		If Next < 0
+			Return Escaped + StringUtil.Substring(asText, Start)
+		EndIf
+		; Substring with a length of 0 returns the rest, so an empty piece is skipped.
+		If Next > Start
+			Escaped += StringUtil.Substring(asText, Start, Next - Start)
+		EndIf
+		Escaped += "\\" + StringUtil.GetNthChar(asText, Next)
+		Start = Next + 1
+	EndWhile
+	Return Escaped
+EndFunction
+
 ; Sends one chim-ineed event. akFollower may be None: CHIM leaves it out and the server finds the follower by name.
 Function SendEvent(String asType, Actor akFollower, String asName, String asText, String asFields) Global
 	Actor[] Actors = New Actor[1]
 	Actors[0] = akFollower
 	String[] Roles = New String[1]
 	Roles[0] = "follower"
-	CHIM_API.SendContextEvent("plugin.chim-ineed." + asType, Actors, Roles, "{\"text\":\"" + asText + "\",\"actor_name\":\"" + asName + "\"" + asFields + "}")
+	CHIM_API.SendContextEvent("plugin.chim-ineed." + asType, Actors, Roles, "{\"text\":\"" + JsonEscape(asText) + "\",\"actor_name\":\"" + JsonEscape(asName) + "\"" + asFields + "}")
 EndFunction
 
 Function SetNeedMarker(_SNQuestScript akQuest, Actor akFollower, String asName, String asNeed, Bool abNoSupplies) Global
@@ -54,6 +82,7 @@ Function ClearNeedMarker(_SNQuestScript akQuest, String asName, String asNeed) G
 		Return
 	EndIf
 
+	; The patched iNeed scripts pass only the name here. The server finds the follower by name when this is None.
 	Actor Follower = CHIM_API.FindNearbyActor(asName, 4096.0)
 	String StateLine
 	If asNeed == "thirsty"
@@ -62,8 +91,12 @@ Function ClearNeedMarker(_SNQuestScript akQuest, String asName, String asNeed) G
 		StateLine = asName + " is no longer hungry."
 	EndIf
 	SendEvent("need_changed", Follower, asName, StateLine, ",\"need\":\"" + asNeed + "\",\"no_supplies\":false,\"cleared\":true")
+	; A follower who ate away from the player is not found, so the fact is cleared from every actor instead. Followers
+	; who still have that need set it again on their next update (about every 15 game minutes).
 	If Follower
 		CHIM_API.ClearActorState(Follower, "chim-ineed." + asNeed)
+	Else
+		CHIM_API.ClearActorStateForAll("chim-ineed." + asNeed)
 	EndIf
 EndFunction
 
