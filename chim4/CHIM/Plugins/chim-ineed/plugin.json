@@ -1,0 +1,85 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Dwemer-Dynamics/CHIM/dev/client/docs/plugins/plugin.schema.json",
+  "id": "chim-ineed",
+  "name": "CHIM-iNeed",
+  "version": "1.0.2",
+  "description": "Lets CHIM followers comment when iNeed reports they are hungry or thirsty.",
+  "authors": [{"name": "hey-danielx", "url": "https://github.com/hey-danielx"}],
+  "homepage": "https://github.com/hey-danielx/CHIM-iNeed",
+
+  "api": "^1.0",
+
+  "requires": {
+    "game_files": ["iNeed.esp"]
+  },
+
+  "entry": "ChimINeed\\ChimINeedPlugin",
+  "autoload": {"psr-4": {"ChimINeed\\": "src/"}},
+
+  "hooks": [
+    "dialogue.context.sections",
+    "game.event.recorded",
+    "plugin.turn.requested"
+  ],
+
+  "settings": {
+    "inject_prompt": {
+      "type": "boolean",
+      "default": true,
+      "label": "Add Hunger And Thirst Instructions",
+      "description": "Tells a hungry or thirsty follower how to talk about it in character. Off keeps only the short Needs line.",
+      "group": "Prompts"
+    },
+    "talk_mention_chance": {
+      "type": "integer",
+      "default": 40,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "label": "Player Talk Mention Chance (%)",
+      "description": "When you start a conversation with a hungry or thirsty follower, the chance they bring it up in that reply. 0 is never, 100 is always. Idle comments are separate.",
+      "group": "Prompts"
+    },
+    "include_need_changed": {
+      "type": "boolean",
+      "default": true,
+      "label": "Show Need Changes In Prompts",
+      "description": "Lines such as \"Lydia is hungry and has no food.\" in nearby NPCs' recent events.",
+      "group": "Events"
+    },
+    "include_need_action": {
+      "type": "boolean",
+      "default": true,
+      "label": "Show Eat And Drink Results In Prompts",
+      "description": "Lines such as \"Lydia eats some food.\" after the Eat Food or Drink Water action.",
+      "group": "Events"
+    }
+  },
+
+  "event_types": {
+    "need_changed": {
+      "description": "A follower became hungry or thirsty, or ate or drank and no longer is.",
+      "fields": {
+        "actor_name": {"type": "string", "required": true, "description": "The follower's name."},
+        "need": {"type": "enum", "options": ["hungry", "thirsty"], "required": true, "description": "Which need changed."},
+        "no_supplies": {"type": "boolean", "description": "The follower has no food or nothing to drink."},
+        "cleared": {"type": "boolean", "description": "The follower ate or drank, so the need is gone."}
+      },
+      "visible_to_npcs": true,
+      "lifetime_hours": 24
+    },
+    "need_action": {
+      "description": "The game result of a follower's Eat Food or Drink Water action.",
+      "fields": {
+        "actor_name": {"type": "string", "required": true, "description": "The follower's name."},
+        "need": {"type": "enum", "options": ["hungry", "thirsty"], "required": true, "description": "hungry for Eat Food, thirsty for Drink Water."}
+      },
+      "visible_to_npcs": true,
+      "lifetime_hours": 6
+    }
+  },
+
+  "content": {
+    "actions": "assets/actions.json"
+  }
+}

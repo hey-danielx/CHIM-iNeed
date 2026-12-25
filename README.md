@@ -72,3 +72,12 @@ On servers with [HerikaServer #96](https://github.com/Dwemer-Dynamics/HerikaServ
 Only an exact, unique existing NPC name is used because current events do not carry FormIDs. Unknown or ambiguous NPCs retain their state in the existing plugin table and are retried on the next state change. Existing rows are retained; there is no bulk backfill or profile creation. Global settings stay in their current table.
 
 The existing table remains the live prompt/state cache. Ordinary NPC snapshots include the copied data; history rollback does not rewind the live cache, and subsequent events refresh the NPC copy. Older servers without the API or migrated column keep their existing behavior. Optional copy failures log a warning without interrupting live state. No client change or extension migration is required.
+
+## CHIM
+
+`chim4/` holds an optional version for CHIM (CHIM 4.0.0 Beta). Nothing above changes for CHIM (Legacy).
+
+- **CHIM (Legacy):** install as before.
+- **CHIM:** install `iNeed-CHIM-Patch.zip` for the patched iNeed scripts. Compile `chim4/Scripts/Source/*.psc` into `chim4/Scripts/`, then install the contents of `chim4/` as one MO2/Vortex mod loaded **below** the patch, so its `_SNChimBridge` replaces the CHIM (Legacy) bridge. CHIM uploads and enables `CHIM/Plugins/chim-ineed/` when the game connects. Settings are in CHIM menu > Plugins or on Server Plugins.
+
+Details and the feature map: [chim4/CHIM/Plugins/chim-ineed/README.md](chim4/CHIM/Plugins/chim-ineed/README.md).

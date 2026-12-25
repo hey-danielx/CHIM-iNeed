@@ -1,0 +1,24 @@
+{
+  "actions": [
+    {
+      "id": "eat_food",
+      "label": "Eat Food",
+      "description": "Eat food from inventory when hungry. Use this if you are hungry and have food, or after asking the player for something to eat.",
+      "summary": "Eat food from your inventory when you are hungry",
+      "script": "ChimINeedChim",
+      "return_message": "{{npc}} looks for food.",
+      "category": "items",
+      "available_to": ["follower"]
+    },
+    {
+      "id": "drink_water",
+      "label": "Drink Water",
+      "description": "Drink from a waterskin or other drink when thirsty. Use this if you are thirsty and have something to drink, or after asking the player for water.",
+      "summary": "Drink from a waterskin or other drink when you are thirsty",
+      "script": "ChimINeedChim",
+      "return_message": "{{npc}} looks for a drink.",
+      "category": "items",
+      "available_to": ["follower"]
+    }
+  ]
+}
