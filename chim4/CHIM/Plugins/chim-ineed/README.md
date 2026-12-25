@@ -44,6 +44,7 @@ Follower Needs must be enabled in the iNeed MCM (`Default` or `Simulated`).
 ## Differences
 
 - The hunger and thirst instructions are added only while the NPC is hungry or thirsty, not to every prompt.
+- A bored repeat is marked when it is asked for. When the game skips that turn (the player talks, or another line plays), the next try comes about one game hour later. CHIM (Legacy) checked first whether the follower was talking.
 - Followers are matched by the actor the game sends. When the game cannot find the follower nearby, the server uses the one NPC of that name.
 
 ## Build

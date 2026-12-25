@@ -118,13 +118,17 @@ Function TriggerNeedBoredComment(_SNQuestScript akQuest, Actor akFollower, Strin
 		Return
 	EndIf
 	; Called on every follower update while the need lasts, so this keeps the timed state alive, also after a load.
-	CHIM_API.SetActorState(akFollower, "chim-ineed." + asNeed, "Is " + _SNNeedsAPI.DescribeFollowerNeed(asNeed, abNoSupplies) + ".", 3600)
+	String Need = _SNNeedsAPI.DescribeFollowerNeed(asNeed, abNoSupplies)
+	CHIM_API.SetActorState(akFollower, "chim-ineed." + asNeed, "Is " + Need + ".", 3600)
 	If !akQuest.ChimBoredRepeatReady(asName, asNeed)
 		Return
 	EndIf
 
 	; The game skips the turn while the player talks or another line plays.
 	akQuest.ChimMarkBoredRepeat(asName, asNeed)
+	; Marks the need again, as the CHIM (Legacy) bridge did, so a need the server missed (the plugin was off or the
+	; NPC was not registered yet when it started) still reaches the follower's prompt.
+	SendEvent("need_changed", akFollower, asName, asName + " is " + Need + ".", ",\"need\":\"" + asNeed + "\",\"no_supplies\":" + JsonBool(abNoSupplies) + ",\"cleared\":false")
 	RequestNeedComment(akFollower, asNeed, abNoSupplies, True)
 EndFunction
 
